@@ -2,8 +2,6 @@
 
 A lightweight, single-file debt tracker that runs locally in your browser. No accounts, no subscriptions, no cloud — your data stays on your machine.
 
-![Pastel blue UI with debt cards showing balance, progress, and due dates](https://placehold.co/800x400?text=Debt+Tracker+Preview)
-
 ## Features
 
 - **Track multiple debts** — car loans, personal loans, credit cards, and more
