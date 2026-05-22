@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Debt Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #e3f0fb;
+  --surface: #ffffff;
+  --surface2: #edf5fd;
+  --border: #aed0ed;
+  --text: #1a2c3a;
+  --muted: #4a6f85;
+  --red: #c0392b;
+  --orange: #d35400;
+  --green: #1e8449;
+  --blue: #1565c0;
+  --primary: #1565c0;
+  --radius: 14px;
+  --radius-sm: 9px;
+}
+
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 28px;
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(144,198,238,0.22) 0%, transparent 50%),
+    radial-gradient(circle at 85% 90%, rgba(100,160,220,0.15) 0%, transparent 50%);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.header h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; }
+.header h1 span { color: var(--primary); }
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  box-shadow: 0 2px 8px rgba(21,101,192,0.07);
+}
+
+.summary-card .label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.summary-card .value { font-size: 1.5rem; font-weight: 700; }
+.summary-card .value.red { color: var(--red); }
+.summary-card .value.green { color: var(--green); }
+.summary-card .value.blue { color: var(--blue); }
+.summary-card .value.orange { color: var(--orange); }
+
+.debt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.debt-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-shadow: 0 2px 10px rgba(21,101,192,0.07);
+}
+
+.debt-card:hover { box-shadow: 0 4px 18px rgba(21,101,192,0.13); }
+
+.debt-card.overdue  { border-color: var(--red);    background: #fff8f8; }
+.debt-card.due-soon { border-color: var(--orange);  background: #fff9f5; }
+.debt-card.paid-off { border-color: var(--green);   opacity: 0.75; }
+
+.debt-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.debt-name { font-size: 1rem; font-weight: 600; }
+.debt-type {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+/* Debt type colours */
+.type-auto     { background: rgba(21,101,192,0.10);  color: #1565c0; border: 1px solid rgba(21,101,192,0.22); }
+.type-personal { background: rgba(106,27,154,0.09);  color: #6a1b9a; border: 1px solid rgba(106,27,154,0.2); }
+.type-student  { background: rgba(0,121,107,0.09);   color: #00796b; border: 1px solid rgba(0,121,107,0.2); }
+.type-mortgage { background: rgba(160,90,0,0.09);    color: #a05a00; border: 1px solid rgba(160,90,0,0.2); }
+.type-credit   { background: rgba(211,84,0,0.09);    color: #d35400; border: 1px solid rgba(211,84,0,0.2); }
+.type-medical  { background: rgba(192,57,43,0.09);   color: #c0392b; border: 1px solid rgba(192,57,43,0.2); }
+.type-other    { background: rgba(90,128,98,0.09);   color: #5a8062; border: 1px solid rgba(90,128,98,0.2); }
+
+.status-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.badge-overdue  { background: rgba(192,57,43,0.10);  color: var(--red);    border: 1px solid rgba(192,57,43,0.2); }
+.badge-due-soon { background: rgba(211,84,0,0.10);   color: var(--orange); border: 1px solid rgba(211,84,0,0.2); }
+.badge-ok       { background: rgba(30,132,73,0.10);  color: var(--green);  border: 1px solid rgba(30,132,73,0.2); }
+.badge-paid     { background: rgba(26,111,168,0.10); color: var(--blue);   border: 1px solid rgba(26,111,168,0.2); }
+
+.balance { font-size: 2rem; font-weight: 700; margin-bottom: 4px; }
+.balance-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 12px; }
+
+.progress-wrap {
+  background: var(--surface2);
+  border-radius: 4px;
+  height: 6px;
+  margin-bottom: 4px;
+  overflow: hidden;
+}
+
+.progress-bar { height: 100%; background: linear-gradient(90deg, #64b5f6, #1565c0); border-radius: 4px; transition: width 0.3s; }
+
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.debt-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.meta-item .meta-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.meta-item .meta-value { font-size: 0.875rem; font-weight: 500; }
+.meta-item .meta-sub   { font-size: 0.7rem; color: var(--muted); margin-top: 1px; }
+
+.card-actions { display: flex; gap: 8px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.2s;
+  font-family: inherit;
+}
+
+.btn:hover { opacity: 0.8; }
+.btn-primary { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(21,101,192,0.25); }
+.btn-ghost   { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-danger  { background: rgba(192,57,43,0.08);  color: var(--red);   border: 1px solid rgba(192,57,43,0.2); }
+.btn-success { background: rgba(21,101,192,0.10);  color: var(--primary); border: 1px solid rgba(21,101,192,0.25); }
+.btn-sm      { padding: 5px 10px; font-size: 0.75rem; }
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+  grid-column: 1 / -1;
+}
+
+.empty-state h3 { font-size: 1.1rem; margin-bottom: 8px; color: var(--text); }
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+
+.modal-overlay.hidden { display: none; }
+
+.modal {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 26px;
+  box-shadow: 0 8px 32px rgba(21,101,192,0.15);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.modal-header h2 { font-size: 1.1rem; font-weight: 600; }
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1.2rem;
+  padding: 4px;
+  line-height: 1;
+}
+
+.modal-close:hover { color: var(--text); }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-group { margin-bottom: 16px; }
+
+.form-group label {
+  display: block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  padding: 9px 12px;
+  font-size: 0.875rem;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--blue);
+}
+
+.form-group select option { background: var(--surface2); }
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.seg-control {
+  display: flex;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  margin-bottom: 16px;
+}
+
+.seg-btn {
+  flex: 1;
+  padding: 7px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(21,101,192,0.15);
+}
+
+.tx-list { max-height: 320px; overflow-y: auto; }
+
+.tx-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tx-item:last-child { border-bottom: none; }
+
+.tx-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.tx-dot.payment { background: var(--green); }
+.tx-dot.borrow  { background: var(--red); }
+
+.tx-info { flex: 1; min-width: 0; }
+.tx-date { font-size: 0.7rem; color: var(--muted); }
+.tx-note { font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.tx-amount { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+.tx-amount.payment { color: var(--green); }
+.tx-amount.borrow  { color: var(--red); }
+
+.tx-balance { font-size: 0.7rem; color: var(--muted); text-align: right; }
+
+.no-tx { text-align: center; color: var(--muted); font-size: 0.875rem; padding: 24px; }
+
+/* ── Tab navigation ── */
+.tab-nav {
+  display: flex;
+  gap: 4px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+  margin-bottom: 24px;
+  width: fit-content;
+  box-shadow: 0 2px 8px rgba(21,101,192,0.07);
+}
+
+.tab-btn {
+  padding: 8px 22px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.tab-btn.active {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(21,101,192,0.25);
+}
+
+/* ── Monthly Plan ── */
+.plan-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 20px;
+}
+
+.plan-header-row h2 { font-size: 1.1rem; font-weight: 700; }
+.plan-header-row p  { font-size: 0.8rem; color: var(--muted); }
+
+/* Payoff summary strip */
+.payoff-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.payoff-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: 0 2px 8px rgba(46,125,50,0.06);
+}
+
+.payoff-card .pc-name  { font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.payoff-card .pc-pay   { font-size: 0.75rem; color: var(--muted); }
+.payoff-card .pc-date  { font-size: 0.85rem; font-weight: 700; color: var(--primary); margin-top: 4px; }
+.payoff-card .pc-months{ font-size: 0.7rem; color: var(--muted); }
+.payoff-card.no-payment { border-style: dashed; opacity: 0.6; }
+
+/* Month blocks */
+.month-block {
+  margin-bottom: 20px;
+}
+
+.month-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.month-total { font-size: 1rem; font-weight: 800; }
+
+.month-rows {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  overflow: hidden;
+}
+
+.month-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.month-row:last-child { border-bottom: none; }
+
+.mr-name { font-weight: 500; }
+.mr-due  { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+.mr-payment { font-weight: 700; color: var(--primary); text-align: right; white-space: nowrap; }
+.mr-balance { font-size: 0.72rem; color: var(--muted); text-align: right; white-space: nowrap; }
+
+.mr-right { text-align: right; }
+
+.plan-empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--muted);
+}
+
+.plan-empty h3 { color: var(--text); margin-bottom: 6px; }
+
+/* ── Income / DTI ── */
+.set-income-link {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.value.muted { color: var(--muted); font-size: 1.1rem; }
+.dti-badge {
+  display: inline-block;
+  font-size: 0.65rem;
+  background: rgba(21,101,192,0.1);
+  color: var(--primary);
+  border-radius: 20px;
+  padding: 1px 6px;
+  margin-left: 4px;
+  vertical-align: middle;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* ── Delete icon button ── */
+.btn-icon-danger {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 5px 7px;
+  border-radius: var(--radius-sm);
+  transition: color 0.2s, background 0.2s;
+  font-family: inherit;
+  line-height: 1;
+}
+.btn-icon-danger:hover { color: var(--red); background: rgba(192,57,43,0.08); }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  background: var(--primary);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  box-shadow: 0 4px 16px rgba(21,101,192,0.3);
+  z-index: 999;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ── Mobile responsive ── */
+@media (max-width: 600px) {
+  body { padding: 14px; }
+
+  /* Header */
+  .header h1 { font-size: 1.2rem; }
+  #incomeBtn { display: none; }         /* hide income btn — accessible via summary tile tap */
+
+  /* Summary 2×2 */
+  .summary { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+  .summary-card { padding: 12px 14px; }
+  .summary-card .label { font-size: 0.65rem; }
+  .summary-card .value { font-size: 1.15rem; }
+  .dti-badge { display: block; margin: 3px 0 0 0; font-size: 0.62rem; }
+
+  /* Debt grid single column */
+  .debt-grid { grid-template-columns: 1fr; }
+
+  /* Tabs full width */
+  .tab-nav { width: 100%; }
+  .tab-btn { flex: 1; text-align: center; }
+
+  /* Stack only rows marked for stacking (e.g. Type+Amount); Date+Note stay side by side */
+  .form-row-stack { grid-template-columns: 1fr; gap: 0; }
+  .modal { padding: 20px 16px; }
+
+  /* Monthly plan payoff strip */
+  .payoff-strip { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Debt <span>Tracker</span></h1>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-ghost" onclick="openIncomeModal()" id="incomeBtn">₱ Set Income</button>
+    <button class="btn btn-primary" onclick="openAddDebt()">+ Add Debt</button>
+  </div>
+</div>
+
+<!-- Tab navigation -->
+<div class="tab-nav">
+  <button class="tab-btn active" id="tab-dashboard" onclick="switchMainTab('dashboard')">Dashboard</button>
+  <button class="tab-btn"        id="tab-monthly"   onclick="switchMainTab('monthly')">Monthly Plan</button>
+</div>
+
+<!-- Dashboard view -->
+<div id="view-dashboard">
+  <div class="summary" id="summary"></div>
+  <div class="debt-grid" id="debtGrid"></div>
+</div>
+
+<!-- Monthly Plan view -->
+<div id="view-monthly" style="display:none">
+  <div id="monthlyPlan"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Income Modal -->
+<div class="modal-overlay hidden" id="incomeModal">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-header">
+      <h2>Monthly Income</h2>
+      <button class="modal-close" onclick="closeIncomeModal()">✕</button>
+    </div>
+    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:18px">Used to calculate your debt load and free cash after payments.</p>
+    <form onsubmit="saveIncome(event)">
+      <div class="form-group">
+        <label>Monthly Net Income (₱)</label>
+        <input type="number" id="f-income" placeholder="e.g., 45000" step="0.01" min="0" required>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeIncomeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add / Edit Debt Modal -->
+<div class="modal-overlay hidden" id="debtModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="debtModalTitle">Add Debt</h2>
+      <button class="modal-close" onclick="closeDebtModal()">✕</button>
+    </div>
+    <form id="debtForm" onsubmit="saveDebt(event)">
+      <div class="form-group">
+        <label>Debt Name</label>
+        <input type="text" id="f-name" placeholder="e.g., Car Loan, Chase Credit Card" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Type</label>
+          <select id="f-type">
+            <option value="auto">Auto / Car</option>
+            <option value="personal">Personal Loan</option>
+            <option value="student">Student Loan</option>
+            <option value="mortgage">Mortgage</option>
+            <option value="credit">Credit Card</option>
+            <option value="medical">Medical</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>APR (%)</label>
+          <input type="number" id="f-apr" placeholder="e.g., 5.9" step="0.01" min="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Current Balance (₱)</label>
+          <input type="number" id="f-balance" placeholder="0.00" step="0.01" min="0" required>
+        </div>
+        <div class="form-group">
+          <label>Original Amount (₱)</label>
+          <input type="number" id="f-original" placeholder="0.00" step="0.01" min="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Monthly Payment (₱)</label>
+          <input type="number" id="f-minpay" placeholder="0.00" step="0.01" min="0">
+        </div>
+        <div class="form-group">
+          <label>Next Due Date</label>
+          <input type="date" id="f-duedate">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes (optional)</label>
+        <textarea id="f-notes" rows="2" placeholder="Lender name, account number, etc."></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeDebtModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Transaction Modal -->
+<div class="modal-overlay hidden" id="txModal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <h2 id="txModalTitle">Transactions</h2>
+      <button class="modal-close" onclick="closeTxModal()">✕</button>
+    </div>
+
+    <div class="seg-control">
+      <button class="seg-btn active" id="seg-log"     onclick="switchTab('log')">Log Transaction</button>
+      <button class="seg-btn"        id="seg-history" onclick="switchTab('history')">History</button>
+    </div>
+
+    <div id="tab-log">
+      <form id="txForm" onsubmit="saveTx(event)">
+        <div class="form-group">
+          <label>Type</label>
+          <select id="tx-type">
+            <option value="payment">Payment (outflow)</option>
+            <option value="borrow">New Borrow / Charge (inflow)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Amount (₱)</label>
+            <input type="number" id="tx-amount" placeholder="0.00" step="0.01" min="0.01" required>
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="tx-date" required>
+          </div>
+        </div>
+        <input type="hidden" id="tx-note" value="">
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" onclick="closeTxModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Log</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="tab-history" style="display:none">
+      <div class="tx-list" id="txHistoryList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = { debts: [], transactions: [], monthlyIncome: 0 };
+let editingDebtId  = null;
+let activeTxDebtId = null;
+let activeMainTab  = 'dashboard';
+
+// ---- Main tab switching ----
+function switchMainTab(tab) {
+  activeMainTab = tab;
+  document.getElementById('view-dashboard').style.display = tab === 'dashboard' ? '' : 'none';
+  document.getElementById('view-monthly').style.display   = tab === 'monthly'   ? '' : 'none';
+  document.getElementById('tab-dashboard').classList.toggle('active', tab === 'dashboard');
+  document.getElementById('tab-monthly').classList.toggle('active',   tab === 'monthly');
+  if (tab === 'monthly') renderMonthlyPlan();
+}
+
+const TYPE_LABELS = {
+  auto: 'Auto / Car', personal: 'Personal Loan', student: 'Student Loan',
+  mortgage: 'Mortgage', credit: 'Credit Card', medical: 'Medical', other: 'Other'
+};
+
+const TYPE_CLASS = {
+  auto: 'type-auto', personal: 'type-personal', student: 'type-student',
+  mortgage: 'type-mortgage', credit: 'type-credit', medical: 'type-medical', other: 'type-other'
+};
+
+async function load() {
+  try {
+    const r = await fetch('/api/data');
+    if (r.ok) {
+      const serverData = await r.json();
+      // If server already has debts, use them
+      if (serverData.debts && serverData.debts.length > 0) {
+        state = { monthlyIncome: 0, ...serverData };
+        return;
+      }
+      // Server is empty — check if Mac localStorage has data to migrate
+      try {
+        const local = localStorage.getItem('debt-tracker-v1');
+        if (local) {
+          state = { monthlyIncome: 0, ...JSON.parse(local) };
+          await save(); // push Mac data up to server once
+          localStorage.removeItem('debt-tracker-v1');
+          return;
+        }
+      } catch(_) {}
+      state = { monthlyIncome: 0, ...serverData };
+    }
+  } catch(_) {
+    // Server unreachable — fall back to localStorage (offline mode)
+    try {
+      const s = localStorage.getItem('debt-tracker-v1');
+      if (s) state = { monthlyIncome: 0, ...JSON.parse(s) };
+    } catch(_) {}
+  }
+}
+
+async function save() {
+  try {
+    await fetch('/api/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state)
+    });
+  } catch(_) {
+    // Offline fallback
+    localStorage.setItem('debt-tracker-v1', JSON.stringify(state));
+  }
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function fmt(n) {
+  return '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtDate(dateStr) {
+  if (!dateStr) return '—';
+  return new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function getStatus(debt) {
+  if (Number(debt.balance) <= 0) return 'paid';
+  if (!debt.dueDate) return 'ok';
+  const due = new Date(debt.dueDate + 'T12:00:00');
+  const diffDays = Math.ceil((due - new Date()) / 86400000);
+  if (diffDays < 0) return 'overdue';
+  if (diffDays <= 7) return 'due-soon';
+  return 'ok';
+}
+
+function statusBadge(status) {
+  const labels  = { overdue: 'Overdue', 'due-soon': 'Due soon', ok: 'On track', paid: 'Paid off' };
+  const classes = { overdue: 'badge-overdue', 'due-soon': 'badge-due-soon', ok: 'badge-ok', paid: 'badge-paid' };
+  return `<span class="status-badge ${classes[status]}">${labels[status]}</span>`;
+}
+
+// ---- Render ----
+function render() {
+  renderSummary();
+  renderDebtGrid();
+  if (activeMainTab === 'monthly') renderMonthlyPlan();
+}
+
+// ---- Monthly Plan ----
+function calcPayoffMonths(balance, monthlyPayment, apr) {
+  if (balance <= 0 || monthlyPayment <= 0) return null;
+  const r = (apr || 0) / 100 / 12;
+  if (r === 0) return Math.ceil(balance / monthlyPayment);
+  if (monthlyPayment <= balance * r) return Infinity; // payment doesn't cover interest
+  return Math.ceil(-Math.log(1 - (r * balance) / monthlyPayment) / Math.log(1 + r));
+}
+
+function addMonths(date, n) {
+  const d = new Date(date);
+  d.setMonth(d.getMonth() + n);
+  return d;
+}
+
+function fmtMonthYear(date) {
+  return date.toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+}
+
+function renderMonthlyPlan() {
+  const el     = document.getElementById('monthlyPlan');
+  const active = state.debts.filter(d => Number(d.balance) > 0);
+
+  if (!active.length) {
+    el.innerHTML = `<div class="plan-empty"><h3>No active debts</h3><p>Add a debt on the Dashboard first.</p></div>`;
+    return;
+  }
+
+  const MONTHS = 12;
+  const now    = new Date();
+  now.setDate(1); now.setHours(0,0,0,0); // first of current month
+
+  // ── Payoff summary cards ──
+  const payoffCards = active.map(debt => {
+    const payment = Number(debt.minPayment || 0);
+    const months  = calcPayoffMonths(Number(debt.balance), payment, Number(debt.apr || 0));
+    let dateStr = '—', monthsStr = '—';
+    if (months === null)     { dateStr = 'No payment set'; monthsStr = ''; }
+    else if (months === Infinity) { dateStr = 'Payment too low'; monthsStr = 'Covers interest only'; }
+    else {
+      // Count months from the debt's FIRST due date, not from today
+      const firstDue = debt.dueDate ? new Date(debt.dueDate + 'T12:00:00') : now;
+      const startMonth = new Date(firstDue.getFullYear(), firstDue.getMonth(), 1);
+      const payoff = addMonths(startMonth, months);
+      dateStr   = payoff.toLocaleDateString('en-PH', { month: 'short', year: 'numeric' });
+      monthsStr = months === 1 ? '1 month left' : `${months} months left`;
+    }
+    return `
+      <div class="payoff-card${!payment ? ' no-payment' : ''}">
+        <div class="pc-name">${escHtml(debt.name)}</div>
+        <div class="pc-pay">${payment ? fmt(payment) + '/mo' : 'No monthly payment set'}</div>
+        <div class="pc-date">${dateStr}</div>
+        <div class="pc-months">${monthsStr}</div>
+      </div>`;
+  }).join('');
+
+  // ── Month-by-month projection ──
+  // Seed each debt with its current balance
+  const balances = {};
+  active.forEach(d => { balances[d.id] = Number(d.balance); });
+
+  let monthBlocks = '';
+  for (let m = 0; m < MONTHS; m++) {
+    const monthDate  = addMonths(now, m);
+    const monthLabel = fmtMonthYear(monthDate);
+    const monthNum   = monthDate.getMonth() + 1;
+    const monthYear  = monthDate.getFullYear();
+
+    let monthTotal = 0;
+    let rows = '';
+
+    active.forEach(debt => {
+      const payment = Number(debt.minPayment || 0);
+      if (payment <= 0) return;                   // skip debts with no payment set
+      if (balances[debt.id] <= 0) return;         // already paid off
+
+      // Skip months before the debt's first due date
+      if (debt.dueDate) {
+        const firstDue = new Date(debt.dueDate + 'T12:00:00');
+        const firstDueYear  = firstDue.getFullYear();
+        const firstDueMon   = firstDue.getMonth(); // 0-indexed
+        const renderMon     = monthNum - 1;         // 0-indexed
+        if (monthYear < firstDueYear || (monthYear === firstDueYear && renderMon < firstDueMon)) {
+          return; // not due yet this month — skip payment but keep balance unchanged
+        }
+      }
+
+      const r            = (Number(debt.apr || 0) / 100) / 12;
+      const interest     = balances[debt.id] * r;
+      const actualPay    = Math.min(payment, balances[debt.id] + interest);
+      const newBalance   = Math.max(0, balances[debt.id] + interest - actualPay);
+      balances[debt.id]  = newBalance;
+      monthTotal        += actualPay;
+
+      // Due date display — use the actual day from dueDate, applied to this render month
+      let dueDayStr = '';
+      if (debt.dueDate) {
+        const dueDay = new Date(debt.dueDate + 'T12:00:00').getDate();
+        const dueD   = new Date(monthYear, monthNum - 1, dueDay);
+        dueDayStr = 'Due ' + dueD.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+      }
+
+      rows += `
+        <div class="month-row">
+          <div>
+            <div class="mr-name">${escHtml(debt.name)}</div>
+            ${dueDayStr ? `<div class="mr-due">${dueDayStr}</div>` : ''}
+          </div>
+          <div class="mr-right">
+            <div class="mr-payment">${fmt(actualPay)}</div>
+            <div class="mr-balance">bal after: ${fmt(newBalance)}</div>
+          </div>
+        </div>`;
+    });
+
+    if (!rows) {
+      rows = `<div class="month-row"><div style="color:var(--green);font-weight:600">🎉 All debts paid off!</div></div>`;
+    }
+
+    monthBlocks += `
+      <div class="month-block">
+        <div class="month-title">
+          <span>${monthLabel}</span>
+          <span class="month-total">${fmt(monthTotal)}</span>
+        </div>
+        <div class="month-rows">${rows}</div>
+      </div>`;
+  }
+
+  el.innerHTML = `
+    <div class="plan-header-row">
+      <div><h2>Monthly Payment Plan</h2><p>Next 12 months · based on current balances & monthly payments</p></div>
+    </div>
+    <div class="payoff-strip">${payoffCards}</div>
+    ${monthBlocks}
+  `;
+}
+
+function renderSummary() {
+  const activeDebts     = state.debts.filter(d => Number(d.balance) > 0);
+  const totalOwed       = activeDebts.reduce((s, d) => s + Number(d.balance || 0), 0);
+  const monthlyObligation = activeDebts.reduce((s, d) => s + Number(d.minPayment || 0), 0);
+  const upcoming        = activeDebts.filter(d => d.dueDate).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const nextDueStr      = upcoming[0] ? fmtDate(upcoming[0].dueDate) : '—';
+  const income          = Number(state.monthlyIncome || 0);
+  const leftAfter       = income - monthlyObligation;
+
+  let leftHtml, leftClass;
+  if (income > 0) {
+    leftHtml  = fmt(leftAfter);
+    leftClass = leftAfter >= 0 ? 'green' : 'red';
+  } else {
+    leftHtml  = `<span class="set-income-link" onclick="openIncomeModal()">Set income →</span>`;
+    leftClass = 'muted';
+  }
+
+  const dtiPct  = income > 0 ? ((monthlyObligation / income) * 100).toFixed(0) : null;
+  const dtiBadge = dtiPct ? `<span class="dti-badge">${dtiPct}% DTI</span>` : '';
+
+  // Update header income button label
+  const incomeBtn = document.getElementById('incomeBtn');
+  if (incomeBtn) incomeBtn.textContent = income > 0 ? `₱ ${fmt(income).replace('₱','')} /mo` : '₱ Set Income';
+
+  document.getElementById('summary').innerHTML = `
+    <div class="summary-card"><div class="label">Total Owed</div><div class="value red">${fmt(totalOwed)}</div></div>
+    <div class="summary-card"><div class="label">Monthly Obligation</div><div class="value blue">${fmt(monthlyObligation)}</div></div>
+    <div class="summary-card"><div class="label">Left After Debts ${dtiBadge}</div><div class="value ${leftClass}">${leftHtml}</div></div>
+    <div class="summary-card"><div class="label">Next Due</div><div class="value orange">${nextDueStr}</div></div>
+  `;
+}
+
+function renderDebtGrid() {
+  const grid = document.getElementById('debtGrid');
+
+  if (!state.debts.length) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <h3>No debts tracked yet</h3>
+        <p>Click "Add Debt" to get started.</p>
+      </div>`;
+    return;
+  }
+
+  const sorted = [...state.debts].sort((a, b) => {
+    const aPaid = Number(a.balance) <= 0;
+    const bPaid = Number(b.balance) <= 0;
+    if (aPaid !== bPaid) return aPaid ? 1 : -1;       // paid off → always last
+    if (a.dueDate && !b.dueDate) return -1;            // no due date → after dated
+    if (!a.dueDate && b.dueDate) return 1;
+    if (!a.dueDate && !b.dueDate) return 0;
+    return a.dueDate.localeCompare(b.dueDate);         // nearest due date first
+  });
+
+  grid.innerHTML = sorted.map(debt => {
+    const status   = getStatus(debt);
+    const balance  = Number(debt.balance || 0);
+    const original = Number(debt.originalAmount || 0);
+    const debtTxs  = state.transactions.filter(t => t.debtId === debt.id);
+    const paidFromTx = debtTxs.filter(t => t.type === 'payment').reduce((s, t) => s + Number(t.amount || 0), 0);
+
+    // Progress bar: only show if original was explicitly set above current balance, or if payments exist
+    const hasOriginal  = debt.hasOriginalAmount && original > balance;
+    const showProgress = hasOriginal || paidFromTx > 0;
+    let paid = 0, pct = 0, progressOf = '';
+    if (hasOriginal) {
+      paid = Math.max(0, original - balance);
+      pct  = Math.min(100, (paid / original) * 100);
+      progressOf = `${pct.toFixed(0)}% of ${fmt(original)}`;
+    } else if (paidFromTx > 0) {
+      paid = paidFromTx;
+      const est = balance + paidFromTx;
+      pct  = Math.min(100, (paid / est) * 100);
+      progressOf = `${pct.toFixed(0)}% of est. total`;
+    }
+
+    // Last payment — amount + date
+    const lastPay        = debtTxs.filter(t => t.type === 'payment').sort((a, b) => b.date.localeCompare(a.date))[0];
+    const lastPayAmount  = lastPay ? fmt(lastPay.amount) : '—';
+    const lastPayDate    = lastPay ? fmtDate(lastPay.date) : '';
+
+    const cardClass = { paid: 'paid-off', overdue: 'overdue', 'due-soon': 'due-soon' }[status] || '';
+
+    const progressHtml = showProgress ? `
+      <div class="progress-wrap"><div class="progress-bar" style="width:${pct.toFixed(1)}%"></div></div>
+      <div class="progress-label"><span>${fmt(paid)} paid</span><span>${progressOf}</span></div>
+    ` : `<div style="margin-bottom:16px"></div>`;
+
+    return `
+      <div class="debt-card ${cardClass}">
+        <div class="debt-card-header">
+          <div>
+            <div class="debt-name">${escHtml(debt.name)}</div>
+            <div class="debt-type ${TYPE_CLASS[debt.type] || 'type-other'}">${TYPE_LABELS[debt.type] || debt.type}</div>
+          </div>
+          ${statusBadge(status)}
+        </div>
+        <div class="balance">${fmt(balance)}</div>
+        <div class="balance-label">remaining balance</div>
+        ${progressHtml}
+        <div class="debt-meta">
+          ${debt.apr ? `<div class="meta-item">
+            <div class="meta-label">APR</div>
+            <div class="meta-value">${Number(debt.apr).toFixed(2)}%</div>
+          </div>` : ''}
+          <div class="meta-item">
+            <div class="meta-label">Monthly Payment</div>
+            <div class="meta-value">${debt.minPayment ? fmt(debt.minPayment) : '—'}</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Next Due</div>
+            <div class="meta-value">${fmtDate(debt.dueDate)}</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Last Payment</div>
+            <div class="meta-value">${lastPayAmount}</div>
+            ${lastPayDate ? `<div class="meta-sub">${lastPayDate}</div>` : ''}
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-success btn-sm" onclick="openTx('${debt.id}')">Log Payment</button>
+          <button class="btn btn-ghost btn-sm"   onclick="openEdit('${debt.id}')">Edit</button>
+          <button class="btn-icon-danger"        onclick="deleteDebt('${debt.id}')" title="Delete debt">🗑</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ---- Debt Modal ----
+function openAddDebt() {
+  editingDebtId = null;
+  document.getElementById('debtModalTitle').textContent = 'Add Debt';
+  document.getElementById('debtForm').reset();
+  document.getElementById('debtModal').classList.remove('hidden');
+}
+
+function openEdit(id) {
+  const debt = state.debts.find(d => d.id === id);
+  if (!debt) return;
+  editingDebtId = id;
+  document.getElementById('debtModalTitle').textContent = 'Edit Debt';
+  document.getElementById('f-name').value    = debt.name || '';
+  document.getElementById('f-type').value    = debt.type || 'other';
+  document.getElementById('f-apr').value     = debt.apr || '';
+  document.getElementById('f-balance').value = debt.balance || '';
+  document.getElementById('f-original').value = debt.originalAmount || '';
+  document.getElementById('f-minpay').value  = debt.minPayment || '';
+  document.getElementById('f-duedate').value = debt.dueDate || '';
+  document.getElementById('f-notes').value   = debt.notes || '';
+  document.getElementById('debtModal').classList.remove('hidden');
+}
+
+function closeDebtModal() {
+  document.getElementById('debtModal').classList.add('hidden');
+}
+
+function saveDebt(e) {
+  e.preventDefault();
+  const existing = editingDebtId ? state.debts.find(d => d.id === editingDebtId) : null;
+  const rawOriginal = parseFloat(document.getElementById('f-original').value);
+  const debt = {
+    id:                editingDebtId || uid(),
+    name:              document.getElementById('f-name').value.trim(),
+    type:              document.getElementById('f-type').value,
+    apr:               parseFloat(document.getElementById('f-apr').value) || 0,
+    balance:           parseFloat(document.getElementById('f-balance').value) || 0,
+    originalAmount:    rawOriginal || parseFloat(document.getElementById('f-balance').value) || 0,
+    hasOriginalAmount: rawOriginal > 0,
+    minPayment:        parseFloat(document.getElementById('f-minpay').value) || 0,
+    dueDate:           document.getElementById('f-duedate').value,
+    notes:             document.getElementById('f-notes').value.trim(),
+    createdAt:         existing?.createdAt || new Date().toISOString(),
+  };
+
+  if (editingDebtId) {
+    const idx = state.debts.findIndex(d => d.id === editingDebtId);
+    if (idx !== -1) state.debts[idx] = debt;
+  } else {
+    state.debts.push(debt);
+  }
+
+  save();
+  closeDebtModal();
+  render();
+  showToast(editingDebtId ? 'Debt updated ✓' : 'Debt added ✓');
+}
+
+function deleteDebt(id) {
+  if (!confirm('Delete this debt and all its transactions? This cannot be undone.')) return;
+  state.debts        = state.debts.filter(d => d.id !== id);
+  state.transactions = state.transactions.filter(t => t.debtId !== id);
+  save();
+  render();
+}
+
+// ---- Transaction Modal ----
+function openTx(debtId) {
+  activeTxDebtId = debtId;
+  const debt = state.debts.find(d => d.id === debtId);
+  document.getElementById('txModalTitle').textContent = debt ? escHtml(debt.name) : 'Transactions';
+  document.getElementById('txForm').reset();
+  document.getElementById('tx-date').value = today();
+  // Pre-fill amount with this debt's monthly payment so normal months need zero typing
+  if (debt && debt.minPayment) {
+    document.getElementById('tx-amount').value = debt.minPayment;
+  }
+  switchTab('log');
+  document.getElementById('txModal').classList.remove('hidden');
+}
+
+function closeTxModal() {
+  document.getElementById('txModal').classList.add('hidden');
+  activeTxDebtId = null;
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-log').style.display     = tab === 'log'     ? '' : 'none';
+  document.getElementById('tab-history').style.display = tab === 'history' ? '' : 'none';
+  document.getElementById('seg-log').classList.toggle('active',     tab === 'log');
+  document.getElementById('seg-history').classList.toggle('active', tab === 'history');
+  if (tab === 'history') renderTxHistory();
+}
+
+function renderTxHistory() {
+  const list = document.getElementById('txHistoryList');
+  const txs  = state.transactions
+    .filter(t => t.debtId === activeTxDebtId)
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  if (!txs.length) {
+    list.innerHTML = '<div class="no-tx">No transactions yet.</div>';
+    return;
+  }
+
+  list.innerHTML = txs.map(tx => `
+    <div class="tx-item">
+      <div class="tx-dot ${tx.type}"></div>
+      <div class="tx-info">
+        <div class="tx-date">${fmtDate(tx.date)}</div>
+        <div class="tx-note">${escHtml(tx.note || (tx.type === 'payment' ? 'Payment' : 'New Charge / Borrow'))}</div>
+      </div>
+      <div>
+        <div class="tx-amount ${tx.type}">${tx.type === 'payment' ? '−' : '+'}${fmt(tx.amount)}</div>
+        <div class="tx-balance">bal: ${fmt(tx.balanceAfter)}</div>
+      </div>
+    </div>`).join('');
+}
+
+function saveTx(e) {
+  e.preventDefault();
+  const debt = state.debts.find(d => d.id === activeTxDebtId);
+  if (!debt) return;
+
+  const type   = document.getElementById('tx-type').value;
+  const amount = parseFloat(document.getElementById('tx-amount').value) || 0;
+  const date   = document.getElementById('tx-date').value;
+  const note   = document.getElementById('tx-note').value.trim();
+
+  const balanceBefore = Number(debt.balance);
+  const balanceAfter  = type === 'payment' ? Math.max(0, balanceBefore - amount) : balanceBefore + amount;
+
+  state.transactions.push({ id: uid(), debtId: activeTxDebtId, type, amount, date, note, balanceBefore, balanceAfter });
+  debt.balance = balanceAfter;
+
+  save();
+  closeTxModal();
+  render();
+  showToast(type === 'payment' ? 'Payment logged ✓' : 'Charge logged ✓');
+}
+
+// ---- Toast ----
+let _toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ---- Income Modal ----
+function openIncomeModal() {
+  document.getElementById('f-income').value = state.monthlyIncome || '';
+  document.getElementById('incomeModal').classList.remove('hidden');
+}
+function closeIncomeModal() {
+  document.getElementById('incomeModal').classList.add('hidden');
+}
+function saveIncome(e) {
+  e.preventDefault();
+  state.monthlyIncome = parseFloat(document.getElementById('f-income').value) || 0;
+  save();
+  closeIncomeModal();
+  render();
+  showToast('Income saved ✓');
+}
+
+// Close modals on background click
+document.getElementById('debtModal').addEventListener('click',   e => { if (e.target === e.currentTarget) closeDebtModal(); });
+document.getElementById('txModal').addEventListener('click',     e => { if (e.target === e.currentTarget) closeTxModal(); });
+document.getElementById('incomeModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeIncomeModal(); });
+
+load().then(() => render());
+</script>
+</body>
+</html>

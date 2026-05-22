@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "debt-tracker",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["/Users/pam/Desktop/mone project/server.py"],
+      "port": 8123,
+      "open": "http://localhost:8123/debt-tracker.html"
+    }
+  ]
+}
